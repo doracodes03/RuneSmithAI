@@ -10,7 +10,7 @@ RuneSmith creates structured fantasy quests from a selected realm and challenge 
 - Generate an image-search query as part of the same LLM response.
 - Search Pixabay for a relevant image, download it locally, and cache it for 24 hours.
 - Keep the five most recently generated quests in in-memory storage.
-- Display useful API errors and a graceful fallback when Pixabay is unavailable.
+- Display useful API errors and return quests even when Pixabay or local image caching fails.
 
 ## Tech stack
 
@@ -29,7 +29,8 @@ Python 3.11+, FastAPI, Pydantic, Google Gemini (google-genai), Pixabay API, Stre
     frontend/
       ui.py               # Streamlit interface
     tests/
-      test_api.py
+      test_api.py         # API validation, image fallback, and last-five history
+      test_generator.py   # Mocked Gemini tests; no real API key required
       test_storage.py
     assets/image_cache/   # Downloaded image cache (not committed)
 
@@ -70,7 +71,7 @@ Use Python 3.11 or newer.
 
 Start the API in terminal 1:
 
-    uvicorn app.main:app --reload
+    uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 API documentation: http://127.0.0.1:8000/docs
 
@@ -107,7 +108,7 @@ Returns up to five stored quest objects, newest first. History is held in memory
 
     pytest -q
 
-Tests cover health, request validation, and the five-item history limit. The standard test suite does not call external APIs.
+Tests cover health, invalid realm/tier validation, mocked Gemini generation and invalid output, image-service failure isolation, and last-five history ordering. Tests do not call external APIs or require real API keys.
 
 ## Image attribution and caching
 
@@ -117,6 +118,8 @@ Images are retrieved from Pixabay, downloaded to the local assets/image_cache/ d
 
 - Keep API keys in .env; never commit secrets.
 - .env and downloaded image cache files are excluded by .gitignore.
+- .env.example contains placeholders only.
+- If an API key was ever committed, revoke and rotate it; deleting it in a later commit does not remove it from Git history.
 - Input is validated before calling the model.
 - Generated JSON is validated against the Pydantic quest schema before it is stored or returned.
 - Image retrieval has timeouts, content-type checks, and a file-size limit.
