@@ -1,57 +1,130 @@
-# RuneSmith
+# RuneSmith — AI-Powered Spell Quest Generator
 
-AI-powered fantasy quest generator built with FastAPI, Gemini, Pixabay, and Streamlit.
+RuneSmith creates structured fantasy quests from a selected realm and challenge tier. It exposes a FastAPI backend and a Streamlit interface.
 
-## Planned features
+## Features
 
-- Generate structured fantasy quests from a supported realm and challenge tier (1–5).
-- Return quests through a REST API.
-- Store the five most recently generated quests in memory.
-- Create an image-search query from the quest's visual setting and retrieve a relevant image from Pixabay.
-- Provide a simple Streamlit interface.
+- Generate a quest using Google Gemini.
+- Validate realm against a predefined allowlist and challenge tier from 1 to 5.
+- Return structured quest details: story, objective, tasks, characters, challenges, magical elements, rewards, and completion criteria.
+- Generate an image-search query as part of the same LLM response.
+- Search Pixabay for a relevant image, download it locally, and cache it for 24 hours.
+- Keep the five most recently generated quests in in-memory storage.
+- Display useful API errors and a graceful fallback when Pixabay is unavailable.
 
 ## Tech stack
 
-- Python 3.11+
-- FastAPI and Pydantic
-- Google Gemini (via the `google-genai` SDK)
-- Pixabay API
-- Streamlit
-- Pytest
+Python 3.11+, FastAPI, Pydantic, Google Gemini (google-genai), Pixabay API, Streamlit, Requests, and Pytest.
 
-## Project status
+## Project structure
 
-Initial scaffold. Quest generation, image retrieval, frontend, and tests will be implemented incrementally.
+    app/
+      main.py             # FastAPI routes
+      generator.py        # Gemini integration and output validation
+      prompts.py          # Quest-generation prompt
+      schemas.py          # Request/response validation
+      settings.py         # Environment configuration
+      storage.py          # Last-five in-memory history
+      image_service.py    # Pixabay search and local image cache
+    frontend/
+      ui.py               # Streamlit interface
+    tests/
+      test_api.py
+      test_storage.py
+    assets/image_cache/   # Downloaded image cache (not committed)
 
 ## Setup
 
-1. Create and activate a virtual environment.
-2. Install dependencies:
+Use Python 3.11 or newer.
 
-   ```bash
-   pip install -r requirements.txt
-   ```
+1. Clone the repository and enter the folder:
 
-3. Copy `.env.example` to `.env` and add your API keys.
-4. Start the API:
+       git clone https://github.com/doracodes03/RuneSmithAI.git
+       cd RuneSmithAI
 
-   ```bash
-   uvicorn app.main:app --reload
-   ```
+2. Create and activate a virtual environment:
 
-5. Open the interactive API docs at http://127.0.0.1:8000/docs.
+       python -m venv .venv
 
-## Environment variables
+   Windows PowerShell:
 
-- `GEMINI_API_KEY`: Google AI API key.
-- `PIXABAY_API_KEY`: Pixabay API key.
+       .venv\Scripts\Activate.ps1
 
-Never commit your real `.env` file or API keys.
+   macOS/Linux:
 
-## Assignment constraints
+       source .venv/bin/activate
 
-Supported realms are defined in the API schema and validated before generation. Challenge tier must be an integer from 1 to 5. Quest history is in-memory and resets when the API process restarts.
+3. Install dependencies:
+
+       pip install -r requirements.txt
+
+4. Copy .env.example to .env and set your API keys:
+
+       GEMINI_API_KEY=your_gemini_api_key
+       PIXABAY_API_KEY=your_pixabay_api_key
+       GEMINI_MODEL=gemini-2.5-flash
+
+   The Gemini key is required for quest generation. Pixabay is optional; quests still generate without it, but no quest image will be shown.
+
+## Run the application
+
+Start the API in terminal 1:
+
+    uvicorn app.main:app --reload
+
+API documentation: http://127.0.0.1:8000/docs
+
+Start the Streamlit UI in terminal 2:
+
+    streamlit run frontend/ui.py
+
+## API endpoints
+
+### GET /health
+
+Returns service health.
+
+### POST /generate-quest
+
+Example request:
+
+    {
+      "realm": "Enchanted Forest",
+      "challenge_tier": 3
+    }
+
+Returns a structured quest and an optional locally cached Pixabay image reference.
+
+Supported realms: Enchanted Forest, Ancient Ruins, Frozen Wasteland, Crystal Desert, Underwater Kingdom, Shadow Realm, Floating Islands, and Dragon Citadel.
+
+Challenge tiers: 1 (Beginner), 2 (Easy), 3 (Intermediate), 4 (Hard), and 5 (Expert).
+
+### GET /last-quests
+
+Returns up to five stored quest objects, newest first. History is held in memory and resets when the API process restarts.
+
+## Run tests
+
+    pytest -q
+
+Tests cover health, request validation, and the five-item history limit. The standard test suite does not call external APIs.
+
+## Image attribution and caching
+
+Images are retrieved from Pixabay, downloaded to the local assets/image_cache/ directory, and served by the FastAPI application. The UI links to the Pixabay source page and displays the contributor name when available. Search results are cached for 24 hours. Review and follow Pixabay's current API terms before deployment.
+
+## Security
+
+- Keep API keys in .env; never commit secrets.
+- .env and downloaded image cache files are excluded by .gitignore.
+- Input is validated before calling the model.
+- Generated JSON is validated against the Pydantic quest schema before it is stored or returned.
+- Image retrieval has timeouts, content-type checks, and a file-size limit.
 
 ## AI usage
 
-Gemini is intended to generate the structured quest and its concise visual-search query. Pixabay is used to retrieve an existing image; it does not generate images. AI-generated output will be validated before it is returned by the API.
+Google Gemini generates the quest narrative and a concise visual-search query in one structured JSON response. The prompt defines the model's role, realm and difficulty constraints, required quest fields, and quality expectations. Pydantic validates the returned structure; prompt instructions alone are not treated as validation.
+
+Pixabay is used only to retrieve an existing image matching the generated visual query. It does not generate images. The application stores only the five latest quests in memory.
+
+AI-generated content may vary between runs. The prompt includes recent quest titles to encourage variety, but does not guarantee mathematical uniqueness. Review generated content before using it in a published game.
