@@ -121,6 +121,16 @@ Images are retrieved from Pixabay, downloaded to the local assets/image_cache/ d
 - Generated JSON is validated against the Pydantic quest schema before it is stored or returned.
 - Image retrieval has timeouts, content-type checks, and a file-size limit.
 
+## Prompt engineering
+
+Prompt templates are maintained in `app/prompts.py`:
+
+- `QUEST_GENERATOR_PROMPT` defines the role of an expert fantasy RPG narrative designer, realm-specific world-building guidance, tier 1-5 difficulty expectations, quest structure, playability, consistency, and the JSON-only output contract. It asks for a story of approximately 100-150 words.
+- `IMAGE_QUERY_PROMPT` instructs the model to inspect the generated quest and produce a 5-20-word visual-search phrase. The query focuses on visible environment details, distinctive setting elements, atmosphere, and lighting. It excludes character names, plot summaries, and abstract concepts.
+- `QUEST_SYSTEM_PROMPT` combines both instruction blocks. Gemini returns the quest and its `image_search_query` in one structured response, avoiding a second LLM call. Pixabay then uses that text query to retrieve a matching reference image.
+
+The prompt includes recent quest titles to encourage variation. This reduces obvious repetition but cannot guarantee uniqueness. Pydantic validation is still applied to the model output.
+
 ## AI usage
 
 Google Gemini generates the quest narrative and a concise visual-search query in one structured JSON response. The prompt defines the model's role, realm and difficulty constraints, required quest fields, and quality expectations. Pydantic validates the returned structure; prompt instructions alone are not treated as validation.
