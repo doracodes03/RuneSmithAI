@@ -51,6 +51,22 @@ From choosing a realm to meeting its heroes, every part of the quest is presente
 
 The interface is built with Streamlit; a FastAPI service validates requests, generates quests, retrieves optional artwork, and keeps the in-memory history.
 
+## Architecture and request flow
+
+The diagram below shows how a player's realm and tier travel through RuneSmith and how the validated quest, optional image, and history come back to the interface.
+
+<p align="center">
+  <img src="workflow.png" alt="RuneSmith architecture: Streamlit frontend sends HTTP requests to FastAPI, which coordinates Gemini quest generation, Pydantic validation, optional SerpAPI image retrieval, and in-memory quest storage before returning structured JSON" width="760">
+</p>
+
+1. **Streamlit frontend** collects the realm and tier, then sends HTTP requests with `requests`.
+2. **FastAPI backend** validates input and coordinates the request through `/generate-quest` and `/last-quests`.
+3. **Quest generator** builds the prompts and asks Gemini for structured quest JSON.
+4. **Pydantic schemas** validate and normalize quest content before it is stored or returned.
+5. **Image service** optionally searches Google Images through SerpAPI and caches a suitable result; image failure does not block the quest.
+6. **Quest storage** retains up to five quests in memory and returns them newest first.
+7. The API responds with the structured quest and optional image metadata; Streamlit renders the quest and history.
+
 ## Features
 
 ### Build a realm-specific adventure
