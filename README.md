@@ -53,13 +53,33 @@ The interface is built with Streamlit; a FastAPI service validates requests, gen
 
 ## Features
 
-- Generate a quest using Google Gemini.
-- Validate realm against a predefined allowlist and challenge tier from 1 to 5.
-- Return structured quest details: story, objective, tasks, characters, challenges, magical elements, rewards, and completion criteria.
-- Generate an image-search query as part of the same LLM response.
-- Search Google Images through SerpAPI for fantasy game artwork, download it locally, and cache it for 24 hours.
-- Keep the five most recently generated quests in in-memory storage.
-- Display useful API errors and return quests even when SerpAPI or local image caching fails.
+### Build a realm-specific adventure
+
+- Pick from eight realms: Enchanted Forest, Ancient Ruins, Frozen Wasteland, Crystal Desert, Underwater Kingdom, Shadow Realm, Floating Islands, and Dragon Citadel. The API also accepts the short aliases `forest` and `ruins`.
+- Choose one of five challenge tiers, from Beginner to Expert. Realm, tier, hazards, task complexity, and rewards shape each quest.
+- Generate an original title, an atmospheric story, a clear mission objective, and a satisfying completion condition. Gemini is given recent quest titles to encourage variation; generated stories are probabilistic, not guaranteed to be globally unique.
+
+### Explore structured quest details
+
+- **Tasks:** 3–6 actionable steps, each with a title, description, player action, and contextual icon.
+- **Characters:** 1–4 named personalities with roles, descriptions, optional affiliations, and distinct icons.
+- **Magical elements:** 2–5 realm-relevant discoveries with names, descriptions, and icons.
+- **Challenges:** 2–5 obstacles with descriptions, icons, and a clear threat or difficulty.
+- **Rewards:** 2–4 tier-appropriate rewards with descriptions, icons, and optional categories.
+- Pydantic validates the structured Gemini output. Safe icon defaults and normalization of older string-based entries help handle missing icon fields and legacy stored quests.
+
+### See the world and revisit your chronicles
+
+- Gemini creates a visual search phrase in the same response as the quest; SerpAPI searches Google Images and the backend downloads a suitable HTTPS image when available.
+- Downloaded artwork is cached locally for 24 hours, then served by FastAPI with source attribution. Image lookup is optional: blocked image hosts, missing configuration, or search failures do not discard a successfully generated quest.
+- A cinematic ember-mist GIF backgrounds the Streamlit interface, with a dark overlay to keep text readable. Quest sections render as separate icon-led cards.
+- The FastAPI process retains the five most recent quests in memory. `GET /last-quests` returns them newest first, and the UI lets you expand each complete quest. History resets when FastAPI restarts.
+
+### Use and test the API
+
+- `GET /health` checks service availability; `POST /generate-quest` creates a validated quest; `GET /last-quests` retrieves recent quests.
+- Invalid realms, tiers outside 1–5, and missing required inputs return HTTP 400 with a readable message. Gemini failures return an API error; optional image failures fall back gracefully.
+- Mocked tests cover generation, schema validation, API errors, image fallbacks, history ordering, and Streamlit rendering without making real Gemini or SerpAPI requests.
 
 ## Tech stack
 
